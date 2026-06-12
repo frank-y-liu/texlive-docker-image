@@ -36,7 +36,8 @@ RUN tlmgr install \
                 epsf wallpaper sectsty minted multibib mhchem boxedminipage marginnote \
 		pstricks pst-pdf luatex85 preview tablefootnote xifthen pgfgantt tocbibind \
                 tikzfill pdfcol layouts tabularray ninecolors titlecaps ifnextok biblatex \
-		makecell apacite csvsimple footmisc sidecap svg transparent xurl
+		makecell apacite csvsimple footmisc sidecap svg transparent xurl mdframed \
+                zref needspace harvard tikz-qtree forest imakeidx idxlayout import truncate
 
 WORKDIR /source
 VOLUME ["/source"]
