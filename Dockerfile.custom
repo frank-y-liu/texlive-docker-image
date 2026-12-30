@@ -1,43 +1,74 @@
-FROM ubuntu:noble
-LABEL maintainer="Frank Liu <bounce@frankliu.io>"
-ENV DEBIAN_FRONTEND=noninteractive
+FROM ubuntu:26.04
 
+LABEL maintainer="Frank Liu <bounce@frankliu.io>"
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG CTAN_MIRROR=https://mirror.ctan.org/systems/texlive/tlnet
+
+# Install system packages
 RUN apt-get update -q \
-    && apt-get install -qy build-essential wget libfontconfig1 inkscape \
-    && apt-get autoremove -y \
+    && apt-get install -qy --no-install-recommends \
+        build-essential \
+        wget \
+        ca-certificates \
+        perl \
+        libfontconfig1 \
+        inkscape \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Install TexLive with scheme-small
-RUN wget http://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz; \
-    mkdir /install-tl-unx; \
-    tar -xvf install-tl-unx.tar.gz -C /install-tl-unx --strip-components=1; \
-    echo "selected_scheme scheme-small" >> /install-tl-unx/texlive.profile; \
-    /install-tl-unx/install-tl -profile /install-tl-unx/texlive.profile; \
-    rm -r /install-tl-unx; \
-    rm install-tl-unx.tar.gz
+# Install TeX Live with scheme-small
+# Exclude documentation and source files
+RUN mkdir -p /tmp/install-tl \
+    && wget -q "${CTAN_MIRROR}/install-tl-unx.tar.gz" \
+        -O /tmp/install-tl.tar.gz \
+    && tar -xzf /tmp/install-tl.tar.gz \
+        -C /tmp/install-tl --strip-components=1 \
+    && printf '%s\n' \
+        'selected_scheme scheme-small' \
+        'TEXDIR /usr/local/texlive/current' \
+        'tlpdbopt_install_docfiles 0' \
+        'tlpdbopt_install_srcfiles 0' \
+        > /tmp/install-tl/texlive.profile \
+    && /tmp/install-tl/install-tl \
+        -repository "${CTAN_MIRROR}" \
+        -profile /tmp/install-tl/texlive.profile \
+    && ln -s /usr/local/texlive/current/bin/* \
+        /usr/local/texlive/bin \
+    && rm -rf /tmp/install-tl /tmp/install-tl.tar.gz
 
-ENV PATH="/usr/local/texlive/2026/bin/aarch64-linux:${PATH}"
+ENV PATH="/usr/local/texlive/bin:${PATH}"
 
-# Install latex packages
-# RUN tlmgr update --self  --force
-# RUN tlmgr update --self
-RUN tlmgr update --self --force
+# Install additional LaTeX packages
 RUN tlmgr install \
-    		latexmk collection-latexrecommended collection-fontsrecommended sttools \
-                units ifsym comment datetime fmtcount environ trimspaces framed wrapfig \ 
-                easylist paralist enumitem todonotes xstring totpages ncctools preprint \
-		newlfm setspace lastpage blindtext soul moresize algorithms subfigure \
-                multirow titlesec pdfsync tocloft libertine newtx lipsum algorithm2e \
-		ifoddpage relsize siunitx adjustbox collectbox silence was doi placeins \
-		xtab pgfplots circuitikz forloop xargs glossaries mfirstuc xfor datatool \
-                tcolorbox appendix hyperxmp ifmtarg tabto-generic changes algorithmicx \
-                cleveref axessibility accsupp orcidlink comment threeparttable fncychap \
-                epsf wallpaper sectsty minted multibib mhchem boxedminipage marginnote \
-		pstricks pst-pdf luatex85 preview tablefootnote xifthen pgfgantt tocbibind \
-                tikzfill pdfcol layouts tabularray ninecolors titlecaps ifnextok biblatex \
-		makecell apacite csvsimple footmisc sidecap svg transparent xurl mdframed \
-                zref needspace harvard tikz-qtree forest imakeidx idxlayout import truncate
+        latexmk collection-latexrecommended \
+        collection-fontsrecommended sttools \
+        units ifsym comment datetime fmtcount \
+        environ trimspaces framed wrapfig \
+        easylist paralist enumitem todonotes \
+        xstring totpages ncctools preprint \
+        newlfm setspace lastpage blindtext \
+        soul moresize algorithms subfigure \
+        multirow titlesec pdfsync tocloft \
+        libertine newtx lipsum algorithm2e \
+        ifoddpage relsize siunitx adjustbox \
+        collectbox silence was doi placeins \
+        xtab pgfplots circuitikz forloop \
+        xargs glossaries mfirstuc xfor datatool \
+        tcolorbox appendix hyperxmp ifmtarg \
+        tabto-generic changes algorithmicx \
+        cleveref axessibility accsupp orcidlink \
+        threeparttable fncychap epsf wallpaper \
+        sectsty minted multibib mhchem \
+        boxedminipage marginnote pstricks pst-pdf \
+        luatex85 preview tablefootnote xifthen \
+        pgfgantt tocbibind tikzfill pdfcol \
+        layouts tabularray ninecolors titlecaps \
+        ifnextok biblatex makecell apacite \
+        csvsimple footmisc sidecap svg \
+        transparent xurl mdframed zref needspace \
+        harvard tikz-qtree forest imakeidx \
+        idxlayout import truncate
 
 WORKDIR /source
 VOLUME ["/source"]
